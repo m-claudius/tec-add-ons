@@ -100,6 +100,10 @@ class Infoscreen {
     public static function pretty_url(): string {
         return home_url('/'.self::FILE_NAME);
     }
+    public static function file_url(): string {
+        $up = wp_upload_dir();
+        return trailingslashit($up['baseurl']).'tec-addons/'.self::FILE_NAME;
+    }
 
     /* ================= Erzeugung ================= */
     public static function generate(): bool {
@@ -214,10 +218,12 @@ class Infoscreen {
 
             <hr>
             <h2><?php esc_html_e('Feste Abruf-Adresse', 'tec-add-ons'); ?></h2>
-            <p><?php esc_html_e('Garantiert stabil (ohne weitere Einrichtung):', 'tec-add-ons'); ?><br>
-                <code><a href="<?php echo esc_url(self::endpoint_url()); ?>" target="_blank"><?php echo esc_html(self::endpoint_url()); ?></a></code></p>
-            <p><?php esc_html_e('Hübsche Adresse (nach Permalink-Aktualisierung):', 'tec-add-ons'); ?><br>
-                <code><a href="<?php echo esc_url(self::pretty_url()); ?>" target="_blank"><?php echo esc_html(self::pretty_url()); ?></a></code></p>
+            <p><strong><?php esc_html_e('Empfohlen für Info-Screen / externe Systeme (endet auf .pdf, statische Datei):', 'tec-add-ons'); ?></strong><br>
+                <code><a href="<?php echo esc_url(self::file_url()); ?>" target="_blank"><?php echo esc_html(self::file_url()); ?></a></code></p>
+            <p><?php esc_html_e('Alternativ, selbstheilend (erzeugt bei Abruf neu, falls veraltet):', 'tec-add-ons'); ?><br>
+                <code><a href="<?php echo esc_url(self::endpoint_url()); ?>" target="_blank"><?php echo esc_html(self::endpoint_url()); ?></a></code><br>
+                <code><a href="<?php echo esc_url(self::pretty_url()); ?>" target="_blank"><?php echo esc_html(self::pretty_url()); ?></a></code>
+                <?php esc_html_e('(hübsche .pdf-Variante – erst nach „Einstellungen → Permalinks → Speichern“)', 'tec-add-ons'); ?></p>
 
             <hr>
             <h2><?php esc_html_e('Status', 'tec-add-ons'); ?></h2>
