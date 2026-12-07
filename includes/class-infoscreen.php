@@ -6,6 +6,7 @@ if ( ! defined('ABSPATH') ) { exit; }
 use TEC_Addons\Infoscreen\Query;
 use TEC_Addons\Infoscreen\Renderer;
 use TEC_Addons\Infoscreen\Pdf;
+use TEC_Addons\Infoscreen\Image;
 
 // Doppeldefinition vermeiden
 if (class_exists(__NAMESPACE__.'\\Infoscreen', false)) { return; }
@@ -15,6 +16,7 @@ if ( ! class_exists('TEC_Addons\\Infoscreen\\Query', false) ) {
     require_once __DIR__ . '/infoscreen/class-query.php';
     require_once __DIR__ . '/infoscreen/class-renderer.php';
     require_once __DIR__ . '/infoscreen/class-pdf.php';
+    require_once __DIR__ . '/infoscreen/class-image.php';
 }
 
 /**
@@ -26,6 +28,7 @@ class Infoscreen {
 
     const CRON_HOOK  = 'tec_addons_infoscreen_daily';
     const FILE_NAME  = 'kulturstiftung-veranstaltungen.pdf';
+    const PNG_NAME   = 'kulturstiftung-veranstaltungen.png';
     const QUERY_VAR  = 'tec_infoscreen';
 
     /* ================= Bootstrap ================= */
@@ -94,6 +97,9 @@ class Infoscreen {
     public static function pdf_path(): string {
         return self::pdf_dir().'/'.self::FILE_NAME;
     }
+    public static function png_path(): string {
+        return self::pdf_dir().'/'.self::PNG_NAME;
+    }
     public static function endpoint_url(): string {
         return home_url('/?'.self::QUERY_VAR.'=1');
     }
@@ -104,24 +110,30 @@ class Infoscreen {
         $up = wp_upload_dir();
         return trailingslashit($up['baseurl']).'tec-addons/'.self::FILE_NAME;
     }
+    public static function image_url(): string {
+        $up = wp_upload_dir();
+        return trailingslashit($up['baseurl']).'tec-addons/'.self::PNG_NAME;
+    }
 
     /* ================= Erzeugung ================= */
     public static function generate(): bool {
-        $events = Query::get_featured_upcoming(4);
-        $html   = Renderer::build_html($events);
-        $ok     = Pdf::render_to_file($html, self::pdf_path());
-        if ($ok) {
+        $events  = Query::get_featured_upcoming(4);
+
+        $html    = Renderer::build_html($events);
+        $pdf_ok  = Pdf::render_to_file($html, self::pdf_path());
+
+        // PNG für Digital-Signage (deren PDF-Encoder scheitert).
+        $png_ok  = Image::render_to_file($events, self::png_path());
+
+        if ($pdf_ok || $png_ok) {
             update_option('tec_addons_infoscreen_generated', current_time('mysql'));
         }
-        return $ok;
+        return $pdf_ok || $png_ok;
     }
 
-    protected static function is_stale(): bool {
-        $path = self::pdf_path();
+    protected static function is_stale(string $path): bool {
         if ( ! file_exists($path) ) return true;
-        $file_day  = wp_date('Y-m-d', filemtime($path));
-        $today     = wp_date('Y-m-d');
-        return $file_day !== $today;
+        return wp_date('Y-m-d', filemtime($path)) !== wp_date('Y-m-d');
     }
 
     /* ================= Öffentlicher Endpoint ================= */
@@ -137,20 +149,30 @@ class Infoscreen {
         if ($val === '' && isset($_GET[self::QUERY_VAR])) $val = sanitize_text_field(wp_unslash($_GET[self::QUERY_VAR]));
         if (!$val) return;
 
-        if ( self::is_stale() ) { self::generate(); }
+        $as_png = ($val === 'png');
+        $path   = $as_png ? self::png_path() : self::pdf_path();
 
-        $path = self::pdf_path();
+        if ( self::is_stale($path) ) { self::generate(); }
+
         if ( ! file_exists($path) ) {
             status_header(503);
             nocache_headers();
             header('Content-Type: text/plain; charset=UTF-8');
-            echo 'Info-Screen PDF ist derzeit nicht verfügbar.';
+            echo 'Info-Screen-Datei ist derzeit nicht verfügbar.';
             exit;
         }
 
+        // Jegliche Vorab-Ausgabe verwerfen, damit die Datei byte-genau ausgeliefert wird.
+        while ( ob_get_level() ) { ob_end_clean(); }
+
         nocache_headers();
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="'.self::FILE_NAME.'"');
+        if ($as_png) {
+            header('Content-Type: image/png');
+            header('Content-Disposition: inline; filename="'.self::PNG_NAME.'"');
+        } else {
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: inline; filename="'.self::FILE_NAME.'"');
+        }
         header('Content-Length: '.filesize($path));
         header('Last-Modified: '.gmdate('D, d M Y H:i:s', filemtime($path)).' GMT');
         readfile($path);
@@ -217,13 +239,15 @@ class Infoscreen {
             </form>
 
             <hr>
-            <h2><?php esc_html_e('Feste Abruf-Adresse', 'tec-add-ons'); ?></h2>
-            <p><strong><?php esc_html_e('Empfohlen für Info-Screen / externe Systeme (endet auf .pdf, statische Datei):', 'tec-add-ons'); ?></strong><br>
+            <h2><?php esc_html_e('Feste Abruf-Adressen', 'tec-add-ons'); ?></h2>
+            <p><strong><?php esc_html_e('Für Digital-Signage / Info-Screen – als BILD (PNG) einbinden:', 'tec-add-ons'); ?></strong><br>
+                <code><a href="<?php echo esc_url(self::image_url()); ?>" target="_blank"><?php echo esc_html(self::image_url()); ?></a></code></p>
+            <p class="description"><?php esc_html_e('Viele Signage-Systeme können externe PDFs nicht verarbeiten – das PNG wird dagegen direkt angezeigt.', 'tec-add-ons'); ?></p>
+            <p style="margin-top:1em"><?php esc_html_e('Als PDF (für Dokument-/PDF-Plätze oder Druck):', 'tec-add-ons'); ?><br>
                 <code><a href="<?php echo esc_url(self::file_url()); ?>" target="_blank"><?php echo esc_html(self::file_url()); ?></a></code></p>
-            <p><?php esc_html_e('Alternativ, selbstheilend (erzeugt bei Abruf neu, falls veraltet):', 'tec-add-ons'); ?><br>
-                <code><a href="<?php echo esc_url(self::endpoint_url()); ?>" target="_blank"><?php echo esc_html(self::endpoint_url()); ?></a></code><br>
-                <code><a href="<?php echo esc_url(self::pretty_url()); ?>" target="_blank"><?php echo esc_html(self::pretty_url()); ?></a></code>
-                <?php esc_html_e('(hübsche .pdf-Variante – erst nach „Einstellungen → Permalinks → Speichern“)', 'tec-add-ons'); ?></p>
+            <p><?php esc_html_e('Selbstheilend (erzeugt bei Abruf neu, falls veraltet):', 'tec-add-ons'); ?><br>
+                <code><?php echo esc_html(self::endpoint_url()); ?></code> <?php esc_html_e('(PDF)', 'tec-add-ons'); ?><br>
+                <code><?php echo esc_html(home_url('/?'.self::QUERY_VAR.'=png')); ?></code> <?php esc_html_e('(PNG)', 'tec-add-ons'); ?></p>
 
             <hr>
             <h2><?php esc_html_e('Status', 'tec-add-ons'); ?></h2>
