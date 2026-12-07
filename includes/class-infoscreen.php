@@ -27,6 +27,7 @@ if ( ! class_exists('TEC_Addons\\Infoscreen\\Query', false) ) {
 class Infoscreen {
 
     const CRON_HOOK  = 'tec_addons_infoscreen_daily';
+    const REGEN_HOOK = 'tec_addons_infoscreen_regen';
     const FILE_NAME  = 'kulturstiftung-veranstaltungen.pdf';
     const PNG_NAME   = 'kulturstiftung-veranstaltungen.png';
     const QUERY_VAR  = 'tec_infoscreen';
@@ -37,7 +38,13 @@ class Infoscreen {
         add_action('init',             [__CLASS__, 'register_rewrite']);
         add_action('template_redirect',[__CLASS__, 'maybe_output'], 0);
 
-        add_action(self::CRON_HOOK, [__CLASS__, 'cron_generate']);
+        add_action(self::CRON_HOOK,  [__CLASS__, 'cron_generate']);
+        add_action(self::REGEN_HOOK, [__CLASS__, 'cron_generate']);
+
+        // Bei Event-Änderungen zeitnah neu erzeugen (entprellt ~60s).
+        add_action('save_post_tribe_events', [__CLASS__, 'on_event_change'], 10, 1);
+        add_action('trashed_post',   [__CLASS__, 'on_event_change'], 10, 1);
+        add_action('untrashed_post', [__CLASS__, 'on_event_change'], 10, 1);
 
         add_action('admin_menu', [__CLASS__, 'menu']);
         add_action('admin_init', [__CLASS__, 'settings']);
@@ -56,6 +63,7 @@ class Infoscreen {
 
     /* ================= Aktivierung / Deaktivierung ================= */
     public static function activate(): void {
+        self::ensure_dir();
         self::register_rewrite();
         flush_rewrite_rules();
         if ( self::enabled() ) self::maybe_schedule_cron();
@@ -84,15 +92,47 @@ class Infoscreen {
     public static function clear_cron(): void {
         $ts = wp_next_scheduled(self::CRON_HOOK);
         if ($ts) wp_unschedule_event($ts, self::CRON_HOOK);
+        $ts = wp_next_scheduled(self::REGEN_HOOK);
+        if ($ts) wp_unschedule_event($ts, self::REGEN_HOOK);
     }
     public static function cron_generate(): void {
         self::generate();
+    }
+
+    /* ================= Regeneration bei Event-Änderungen ================= */
+    public static function on_event_change($post_id): void {
+        $post_id = (int) $post_id;
+        if ( function_exists('wp_is_post_revision') && wp_is_post_revision($post_id) ) return;
+        if ( function_exists('wp_is_post_autosave') && wp_is_post_autosave($post_id) ) return;
+        if ( get_post_type($post_id) !== 'tribe_events' ) return;
+        if ( ! self::enabled() ) return;
+        self::schedule_regen_soon();
+    }
+    protected static function schedule_regen_soon(): void {
+        // Entprellen: vorhandenen Lauf verwerfen, einen neuen in 60s planen.
+        $ts = wp_next_scheduled(self::REGEN_HOOK);
+        if ($ts) wp_unschedule_event($ts, self::REGEN_HOOK);
+        wp_schedule_single_event(time() + 60, self::REGEN_HOOK);
     }
 
     /* ================= Pfade / URLs ================= */
     public static function pdf_dir(): string {
         $up = wp_upload_dir();
         return trailingslashit($up['basedir']).'tec-addons';
+    }
+    /** Zielordner anlegen + .htaccess für „immer frisch ausliefern“ schreiben. */
+    public static function ensure_dir(): void {
+        $dir = self::pdf_dir();
+        if (!is_dir($dir)) { wp_mkdir_p($dir); }
+        $ht = $dir.'/.htaccess';
+        if (!file_exists($ht)) {
+            $rules = "<IfModule mod_headers.c>\n"
+                   . "  <FilesMatch \"\\.(pdf|png)$\">\n"
+                   . "    Header set Cache-Control \"no-cache, must-revalidate, max-age=0\"\n"
+                   . "  </FilesMatch>\n"
+                   . "</IfModule>\n";
+            @file_put_contents($ht, $rules);
+        }
     }
     public static function pdf_path(): string {
         return self::pdf_dir().'/'.self::FILE_NAME;
@@ -117,6 +157,7 @@ class Infoscreen {
 
     /* ================= Erzeugung ================= */
     public static function generate(): bool {
+        self::ensure_dir();
         $events  = Query::get_featured_upcoming(4);
 
         $html    = Renderer::build_html($events);
