@@ -2,8 +2,8 @@
 /**
  * Plugin Name: TEC add ons
  * Plugin URI:  https://github.com/m-claudius/tec-add-ons
- * Description: Zusätze für The Events Calendar: Filterleiste, „Hervorgehobene Veranstaltung“ zuerst, Anzeige der Preisangabe, Newsletter (Cron/Test/Logs), Community-Events (Frontend-Einreichung, Moderation, Nutzer ↔ Quelle).
- * Version: 1.7.2
+ * Description: Zusätze für The Events Calendar: Filterleiste, „Hervorgehobene Veranstaltung“ zuerst, Anzeige der Preisangabe, Newsletter (Cron/Test/Logs), Community-Events (Frontend-Einreichung, Moderation, Nutzer ↔ Quelle), Info-Screen-PDF.
+ * Version: 1.8.0
  * Author: Matthias Clausen
  * Author URI: https://github.com/m-claudius
  * Requires at least: 6.1
@@ -16,7 +16,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'TEC_ADDONS_VERSION', '1.7.2' );
+define( 'TEC_ADDONS_VERSION', '1.8.0' );
 define( 'TEC_ADDONS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TEC_ADDONS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -32,6 +32,11 @@ require_once TEC_ADDONS_DIR . 'includes/community/class-mapping.php';
 require_once TEC_ADDONS_DIR . 'includes/community/class-mailer.php';
 require_once TEC_ADDONS_DIR . 'includes/community/class-form.php';
 
+// Info-Screen helpers (must load BEFORE class-infoscreen.php facade)
+require_once TEC_ADDONS_DIR . 'includes/infoscreen/class-query.php';
+require_once TEC_ADDONS_DIR . 'includes/infoscreen/class-renderer.php';
+require_once TEC_ADDONS_DIR . 'includes/infoscreen/class-pdf.php';
+
 require_once TEC_ADDONS_DIR . 'includes/class-admin.php';
 require_once TEC_ADDONS_DIR . 'includes/class-featured-first.php';
 require_once TEC_ADDONS_DIR . 'includes/class-filter-bar.php';
@@ -40,16 +45,19 @@ require_once TEC_ADDONS_DIR . 'includes/class-mailing.php';
 require_once TEC_ADDONS_DIR . 'includes/class-subscribe.php';
 require_once TEC_ADDONS_DIR . 'includes/class-stats.php';
 require_once TEC_ADDONS_DIR . 'includes/class-community.php'; // NEU
+require_once TEC_ADDONS_DIR . 'includes/class-infoscreen.php';
 
 register_activation_hook( __FILE__, function() {
 	\TEC_Addons\Subscribe::maybe_install_tables();
 	\TEC_Addons\Mailing::maybe_install_log_table();
 	\TEC_Addons\Mailing::maybe_schedule_cron();
 	\TEC_Addons\Community::maybe_install_tables(); // NEU
+	\TEC_Addons\Infoscreen::activate();
 });
 
 register_deactivation_hook( __FILE__, function() {
 	\TEC_Addons\Mailing::clear_cron();
+	\TEC_Addons\Infoscreen::deactivate();
 });
 
 add_action( 'plugins_loaded', function() {
@@ -61,6 +69,7 @@ add_action( 'plugins_loaded', function() {
 	\TEC_Addons\Subscribe::init();
 	\TEC_Addons\Stats::init();
 	\TEC_Addons\Community::init(); // NEU
+	\TEC_Addons\Infoscreen::init();
 	\TEC_Addons\Subscribe::maybe_install_tables();
 	\TEC_Addons\Mailing::maybe_install_log_table();
 	\TEC_Addons\Community::maybe_install_tables(); // sicherheitshalber

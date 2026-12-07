@@ -7,4 +7,4 @@ Thumbs.db
 .idea/
 .vscode/
 node_modules/
-vendor/
+# vendor/ wird bewusst committet: Dompdf wird mit dem Plugin ausgeliefert (FTP/ZIP-Deploy).

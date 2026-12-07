@@ -1,0 +1,3 @@
+# Gebündelte Abhängigkeiten unverändert ausliefern (schützt Binär-Fonts vor
+# EOL-Konvertierung und hält PHP byte-genau).
+vendor/** -text
