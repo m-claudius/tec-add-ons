@@ -150,8 +150,8 @@ class Featured_First {
     protected static function css(): string {
         return '<style id="tec-featured-top-css">
 .tec-featured-top{clear:both;margin:0 0 2rem;padding-bottom:1.4rem;border-bottom:2px solid #ececec;}
-.tec-featured-top__title{margin:0 0 1.3rem;font-size:1.8rem;line-height:1.2;font-weight:800 !important;}
-.tec-featured-top__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;align-items:stretch;}
+.tec-featured-top__title{margin:0 0 2rem !important;font-size:1.8rem;line-height:1.2;font-weight:800 !important;}
+.tec-featured-top__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;align-items:stretch;margin-top:1rem;}
 .tec-featured-top__card{display:flex;flex-direction:column;height:100%;border:1px solid #e0e0e0;border-radius:10px;overflow:hidden;text-decoration:none;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06);transition:box-shadow .15s;}
 .tec-featured-top__card:hover{box-shadow:0 3px 14px rgba(0,0,0,.14);}
 .tec-featured-top__img{display:block !important;width:100% !important;height:180px !important;object-fit:cover !important;background:#f3f3f3;margin:0 !important;border-radius:0 !important;max-width:none !important;}
