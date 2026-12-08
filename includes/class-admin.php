@@ -281,9 +281,9 @@ class Admin {
 
         $on = get_option('tec_addons_enable_featured_first','yes')==='yes';
         echo '<table class="form-table" role="presentation">';
-        echo '<tr><th scope="row">Featured zuerst</th><td>';
-        echo '<label><input type="checkbox" name="tec_addons_enable_featured_first" value="yes" '.checked($on,true,false).'> „Hervorgehobene Veranstaltungen“ immer zuerst listen</label>';
-        echo '<p class="description">Wir werten das TEC-Flag und gängige Meta-Keys wie <code>_tribe_is_featured</code> aus.</p>';
+        echo '<tr><th scope="row">Hervorgehobene oben</th><td>';
+        echo '<label><input type="checkbox" name="tec_addons_enable_featured_first" value="yes" '.checked($on,true,false).'> Block „Hervorgehobene Veranstaltungen“ (max. 4 kommende) oberhalb der Event-Liste anzeigen</label>';
+        echo '<p class="description">Die Liste bleibt chronologisch – hervorgehobene Events (<code>_tribe_featured</code>) erscheinen an ihrem Datum und zusätzlich oben im Block.</p>';
         echo '</td></tr>';
         echo '</table>';
 
