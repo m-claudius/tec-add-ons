@@ -149,21 +149,21 @@ class Featured_First {
 
     protected static function css(): string {
         return '<style id="tec-featured-top-css">
-.tec-featured-top{margin:0 0 1.6rem;}
-.tec-featured-top__title{margin:0 0 .7rem;font-size:1.8rem;line-height:1.2;font-weight:700;}
-.tec-featured-top__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;}
-.tec-featured-top__card{display:flex;flex-direction:column;border:1px solid #e0e0e0;border-radius:10px;overflow:hidden;text-decoration:none;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06);transition:box-shadow .15s;}
+.tec-featured-top{clear:both;margin:0 0 2rem;padding-bottom:1.4rem;border-bottom:2px solid #ececec;}
+.tec-featured-top__title{margin:0 0 .8rem;font-size:1.8rem;line-height:1.2;font-weight:700;}
+.tec-featured-top__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;align-items:stretch;}
+.tec-featured-top__card{display:flex;flex-direction:column;height:100%;border:1px solid #e0e0e0;border-radius:10px;overflow:hidden;text-decoration:none;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06);transition:box-shadow .15s;}
 .tec-featured-top__card:hover{box-shadow:0 3px 14px rgba(0,0,0,.14);}
-.tec-featured-top__img{display:block;width:100%;height:170px;object-fit:cover;background:#f3f3f3;margin:0;}
+.tec-featured-top__img{display:block !important;width:100% !important;height:180px !important;object-fit:cover !important;background:#f3f3f3;margin:0 !important;border-radius:0 !important;max-width:none !important;}
 .tec-featured-top__body{display:flex;flex-direction:column;gap:5px;padding:14px 16px 16px;}
 .tec-featured-top__date{font-size:1rem;color:#166534;font-weight:700;}
 .tec-featured-top__venue{font-size:.95rem;color:#333;font-weight:700;}
-.tec-featured-top__name{font-size:1.2rem;font-weight:700;line-height:1.3;margin-top:3px;}
+.tec-featured-top__name{font-size:1.2rem;font-weight:700;line-height:1.3;margin-top:3px;color:var(--tec-color-text-events-title,#dd9933);}
 .tec-featured-top__card:hover .tec-featured-top__name{text-decoration:underline;}
-/* TEC-Suchfeld: ein klarer Rahmen am Control, Input randlos (nicht zu hoch) */
+/* TEC-Suchfeld: ein klarer Rahmen am Control, Input randlos, etwas flacher */
 .tribe-events-c-search__input-control{background:#fff !important;border:1px solid #c3c3c3 !important;border-radius:6px !important;box-shadow:inset 0 1px 2px rgba(0,0,0,.06) !important;}
-.tribe-events-c-search__input{background:transparent !important;border:0 !important;box-shadow:none !important;}
-/* Suchleiste neben der (float:left) Filterleiste halten statt darunter/darüber */
+.tribe-events-c-search__input{background:transparent !important;border:0 !important;box-shadow:none !important;padding-top:.5rem !important;padding-bottom:.5rem !important;}
+/* Suchleiste neben der (float:left) Filterleiste halten statt darüber */
 .tribe-events-header__events-bar{display:flow-root;}
 </style>';
     }
