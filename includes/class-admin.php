@@ -69,6 +69,7 @@ class Admin {
 
         // FEATURED FIRST
         register_setting('tec_addons_featured', 'tec_addons_enable_featured_first');
+        register_setting('tec_addons_featured', 'tec_addons_featured_block_title');
 
         // ANZEIGE
         register_setting('tec_addons_display', 'tec_addons_hide_zero_cost');
@@ -281,9 +282,13 @@ class Admin {
 
         $on = get_option('tec_addons_enable_featured_first','yes')==='yes';
         echo '<table class="form-table" role="presentation">';
+        $block_title = get_option('tec_addons_featured_block_title','Unsere Veranstaltungen');
         echo '<tr><th scope="row">Hervorgehobene oben</th><td>';
-        echo '<label><input type="checkbox" name="tec_addons_enable_featured_first" value="yes" '.checked($on,true,false).'> Block „Hervorgehobene Veranstaltungen“ (max. 4 kommende) oberhalb der Event-Liste anzeigen</label>';
+        echo '<label><input type="checkbox" name="tec_addons_enable_featured_first" value="yes" '.checked($on,true,false).'> Block mit den kommenden hervorgehobenen Veranstaltungen (max. 4) oberhalb der Event-Liste anzeigen</label>';
         echo '<p class="description">Die Liste bleibt chronologisch – hervorgehobene Events (<code>_tribe_featured</code>) erscheinen an ihrem Datum und zusätzlich oben im Block.</p>';
+        echo '</td></tr>';
+        echo '<tr><th scope="row">Überschrift des Blocks</th><td>';
+        echo '<input type="text" class="regular-text" name="tec_addons_featured_block_title" value="'.esc_attr($block_title).'">';
         echo '</td></tr>';
         echo '</table>';
 

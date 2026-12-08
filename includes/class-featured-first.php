@@ -73,7 +73,9 @@ class Featured_First {
         $cards = '';
         foreach ( $ids as $pid ) { $cards .= self::card($pid); }
 
-        $heading = esc_html__('Hervorgehobene Veranstaltungen', 'tec-add-ons');
+        $heading = (string) get_option('tec_addons_featured_block_title', 'Unsere Veranstaltungen');
+        if ($heading === '') $heading = 'Unsere Veranstaltungen';
+        $heading = esc_html($heading);
 
         return self::css()
             . '<section class="tec-featured-top" aria-label="'.esc_attr($heading).'">'
@@ -87,10 +89,10 @@ class Featured_First {
         $title = get_the_title($post_id);
         $when  = self::date_line($post_id);
         $venue = self::venue_text($post_id);
-        $img   = get_the_post_thumbnail_url($post_id, 'medium');
+        $img   = self::image_url($post_id);
 
         $img_html = '';
-        if ( $img && filter_var($img, FILTER_VALIDATE_URL) ) {
+        if ( $img !== '' ) {
             $img_html = '<span class="tec-featured-top__img" style="background-image:url('.esc_url($img).')"></span>';
         }
 
@@ -104,6 +106,16 @@ class Featured_First {
             . $meta
             . '<span class="tec-featured-top__name">'.esc_html($title).'</span>'
             . '</span></a>';
+    }
+
+    protected static function image_url(int $post_id): string {
+        $thumb_id = (int) get_post_thumbnail_id($post_id);
+        if ( ! $thumb_id ) return '';
+        foreach ( ['medium_large', 'medium', 'large', 'full'] as $size ) {
+            $u = wp_get_attachment_image_url($thumb_id, $size);
+            if ( $u ) return $u;
+        }
+        return '';
     }
 
     protected static function date_line(int $post_id): string {
@@ -137,17 +149,21 @@ class Featured_First {
 
     protected static function css(): string {
         return '<style id="tec-featured-top-css">
-.tec-featured-top{margin:0 0 1.5em;}
-.tec-featured-top__title{margin:0 0 .6em;font-size:1.3em;}
-.tec-featured-top__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
-.tec-featured-top__card{display:flex;flex-direction:column;border:1px solid #e5e5e5;border-radius:8px;overflow:hidden;text-decoration:none;color:inherit;background:#fff;transition:box-shadow .15s;}
-.tec-featured-top__card:hover{box-shadow:0 2px 10px rgba(0,0,0,.12);}
+.tec-featured-top{margin:0 0 1.6rem;}
+.tec-featured-top__title{margin:0 0 .7rem;font-size:1.8rem;line-height:1.2;font-weight:700;}
+.tec-featured-top__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;}
+.tec-featured-top__card{display:flex;flex-direction:column;border:1px solid #e0e0e0;border-radius:10px;overflow:hidden;text-decoration:none;color:inherit;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06);transition:box-shadow .15s;}
+.tec-featured-top__card:hover{box-shadow:0 3px 14px rgba(0,0,0,.14);}
 .tec-featured-top__img{display:block;width:100%;padding-top:56%;background-size:cover;background-position:center;background-color:#f3f3f3;}
-.tec-featured-top__body{display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px;}
-.tec-featured-top__date{font-size:.85em;color:#166534;font-weight:700;}
-.tec-featured-top__venue{font-size:.85em;color:#555;}
-.tec-featured-top__name{font-size:1em;font-weight:700;line-height:1.25;margin-top:2px;}
+.tec-featured-top__body{display:flex;flex-direction:column;gap:5px;padding:14px 16px 16px;}
+.tec-featured-top__date{font-size:1rem;color:#166534;font-weight:700;}
+.tec-featured-top__venue{font-size:.95rem;color:#555;}
+.tec-featured-top__name{font-size:1.2rem;font-weight:700;line-height:1.3;margin-top:3px;}
 .tec-featured-top__card:hover .tec-featured-top__name{text-decoration:underline;}
+/* TEC-Suchfeld deutlicher vom Seitenhintergrund abheben */
+.tribe-events .tribe-events-c-search__input,
+.tribe-events-c-search__input{background:#fff !important;border:1px solid #c3c3c3 !important;border-radius:6px !important;box-shadow:inset 0 1px 2px rgba(0,0,0,.06) !important;}
+.tribe-events-c-search__input-control{background:#fff !important;border:1px solid #c3c3c3 !important;border-radius:6px !important;}
 </style>';
     }
 }
